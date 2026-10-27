@@ -22,38 +22,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.lifecycle.lifecycleScope
-import com.dyusov.core.common.utils.onSuccess
-import com.dyusov.core.domain.habit.GetAllHabitsUseCase
-import com.dyusov.core.model.Habit
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class HabitWidgetConfigureActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var getAllHabitsUseCase: GetAllHabitsUseCase
-
-    private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Default result in case user cancels or goes back
         setResult(RESULT_CANCELED)
 
-        appWidgetId = intent?.extras?.getInt(
+        val appWidgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
@@ -64,13 +48,21 @@ class HabitWidgetConfigureActivity : ComponentActivity() {
         }
 
         setContent {
-            var habits by remember { mutableStateOf<List<Habit>>(emptyList()) }
-            var isLoading by remember { mutableStateOf(true) }
+            val viewModel: HabitWidgetConfigureViewModel = hiltViewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             LaunchedEffect(Unit) {
-                getAllHabitsUseCase().firstOrNull()
-                    ?.onSuccess { habitList -> habits = habitList }
-                isLoading = false
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is WidgetConfigEvent.FinishWithSuccess -> {
+                            val result = Intent().apply {
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, event.appWidgetId)
+                            }
+                            setResult(RESULT_OK, result)
+                            finish()
+                        }
+                    }
+                }
             }
 
             MaterialTheme {
@@ -88,45 +80,49 @@ class HabitWidgetConfigureActivity : ComponentActivity() {
                         )
                     }
                 ) { paddingValues ->
-                    if (isLoading) {
-                        Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                    when (val state = uiState) {
+                        is WidgetConfigUiState.Loading -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(paddingValues),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
                         }
-                    } else {
-                        LazyColumn(
-                            contentPadding = paddingValues
-                        ) {
-                            items(habits) { habit ->
-                                ListItem(
-                                    headlineContent = { Text(habit.name) },
-                                    modifier = Modifier.clickable { selectHabit(habit.id) }
-                                )
+                        is WidgetConfigUiState.Success -> {
+                            if (state.habits.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(paddingValues),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "No habits found, create one first",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                }
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = paddingValues
+                                ) {
+                                    items(state.habits, key = { it.id }) { habit ->
+                                        ListItem(
+                                            headlineContent = { Text(habit.name) },
+                                            modifier = Modifier.clickable {
+                                                viewModel.onHabitSelected(habit.id)
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-    }
-
-    private fun selectHabit(habitId: Long) {
-        lifecycleScope.launch {
-            val context = this@HabitWidgetConfigureActivity
-            val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(appWidgetId)
-
-            // Save the selected habitId inside the widget instance's preferences
-            updateAppWidgetState(context, glanceId) { prefs ->
-                prefs[HabitWidget.HABIT_ID_KEY] = habitId
-            }
-
-            // Tell Glance to refresh this widget instance immediately
-            HabitWidget().update(context, glanceId)
-
-            val resultValue = Intent().apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-            }
-            setResult(RESULT_OK, resultValue)
-            finish()
         }
     }
 }
