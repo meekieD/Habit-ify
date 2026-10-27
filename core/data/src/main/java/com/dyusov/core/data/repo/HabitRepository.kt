@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface HabitRepository {
 
-    fun getAllHabits(): Flow<MyResult<List<Habit>, MyError>>
+    suspend fun getAllHabits(): MyResult<List<Habit>, MyError>
 
     fun getAllHabitsWithCompletions(): Flow<MyResult<List<HabitWithCompletions>, MyError>>
 

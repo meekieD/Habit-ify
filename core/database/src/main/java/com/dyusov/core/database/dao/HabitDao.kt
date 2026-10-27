@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 interface HabitDao {
 
     @Query("SELECT * FROM habits")
-    fun getAllHabits(): Flow<List<HabitDbModel>>
+    suspend fun getAllHabits(): List<HabitDbModel>
 
     @Upsert
     suspend fun upsertHabit(habit: HabitDbModel): Long

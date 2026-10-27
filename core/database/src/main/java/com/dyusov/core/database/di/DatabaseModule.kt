@@ -13,31 +13,29 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-interface DatabaseModule {
+object DatabaseModule {
 
-    companion object {
-        @Provides
-        @Singleton
-        fun provideDatabase(
-            @ApplicationContext context: Context
-        ): HabitDatabase {
-            return HabitDatabase.getInstance(context)
-        }
+    @Provides
+    @Singleton
+    fun provideDatabase(
+        @ApplicationContext context: Context
+    ): HabitDatabase {
+        return HabitDatabase.getInstance(context)
+    }
 
-        @Singleton
-        @Provides
-        fun provideHabitDao(
-            database: HabitDatabase
-        ): HabitDao {
-            return database.habitDao()
-        }
+    @Singleton
+    @Provides
+    fun provideHabitDao(
+        database: HabitDatabase
+    ): HabitDao {
+        return database.habitDao()
+    }
 
-        @Singleton
-        @Provides
-        fun provideHabitCompletionDao(
-            database: HabitDatabase
-        ): HabitCompletionDao {
-            return database.habitCompletionDao()
-        }
+    @Singleton
+    @Provides
+    fun provideHabitCompletionDao(
+        database: HabitDatabase
+    ): HabitCompletionDao {
+        return database.habitCompletionDao()
     }
 }

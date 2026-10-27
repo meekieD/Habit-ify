@@ -1,6 +1,5 @@
 package com.dyusov.core.data.repo
 
-import androidx.room.util.copy
 import com.dyusov.core.common.utils.MyError
 import com.dyusov.core.common.utils.MyResult
 import com.dyusov.core.data.utils.throwCancellationExceptionAndGeneralError
@@ -19,9 +18,11 @@ class HabitRepositoryImpl @Inject constructor(
     private val habitDao: HabitDao
 ) : HabitRepository {
 
-    override fun getAllHabits(): Flow<MyResult<List<Habit>, MyError>> {
-        return habitDao.getAllHabits().map {
-            MyResult.Success(it.toHabitEntities())
+    override suspend fun getAllHabits(): MyResult<List<Habit>, MyError> {
+        return try {
+            MyResult.Success(habitDao.getAllHabits().toHabitEntities())
+        } catch (_: Exception) {
+            throwCancellationExceptionAndGeneralError()
         }
     }
 
