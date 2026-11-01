@@ -2,9 +2,9 @@ package com.dyusov.core.data.repo
 
 import com.dyusov.core.common.utils.MyError
 import com.dyusov.core.common.utils.MyResult
-import com.dyusov.core.data.utils.throwCancellationExceptionAndGeneralError
-import com.dyusov.core.data.utils.toEndOfDayTimestamp
 import com.dyusov.core.data.utils.toCompletionEntities
+import com.dyusov.core.data.utils.toEndOfDayTimestamp
+import com.dyusov.core.data.utils.toGeneralErrorOrRethrowCancellation
 import com.dyusov.core.data.utils.toStartOfDayTimestamp
 import com.dyusov.core.database.dao.HabitCompletionDao
 import com.dyusov.core.database.entity.HabitCompletionDbModel
@@ -84,8 +84,8 @@ class HabitCompletionRepositoryImpl @Inject constructor(
                     endTimestamp
                 )
             )
-        } catch (_: Exception) {
-            throwCancellationExceptionAndGeneralError()
+        } catch (e: Exception) {
+            e.toGeneralErrorOrRethrowCancellation()
         }
     }
 
@@ -101,8 +101,8 @@ class HabitCompletionRepositoryImpl @Inject constructor(
                     date.toEndOfDayTimestamp()
                 )
             )
-        } catch (_: Exception) {
-            throwCancellationExceptionAndGeneralError()
+        } catch (e: Exception) {
+            e.toGeneralErrorOrRethrowCancellation()
         }
     }
 }

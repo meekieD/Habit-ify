@@ -2,9 +2,9 @@ package com.dyusov.core.data.repo
 
 import com.dyusov.core.common.utils.MyError
 import com.dyusov.core.common.utils.MyResult
-import com.dyusov.core.data.utils.throwCancellationExceptionAndGeneralError
 import com.dyusov.core.data.utils.toDbModel
 import com.dyusov.core.data.utils.toEntity
+import com.dyusov.core.data.utils.toGeneralErrorOrRethrowCancellation
 import com.dyusov.core.data.utils.toHabitEntities
 import com.dyusov.core.data.utils.toHabitWithCompletionsEntities
 import com.dyusov.core.database.dao.HabitDao
@@ -21,8 +21,8 @@ class HabitRepositoryImpl @Inject constructor(
     override suspend fun getAllHabits(): MyResult<List<Habit>, MyError> {
         return try {
             MyResult.Success(habitDao.getAllHabits().toHabitEntities())
-        } catch (_: Exception) {
-            throwCancellationExceptionAndGeneralError()
+        } catch (e: Exception) {
+            e.toGeneralErrorOrRethrowCancellation()
         }
     }
 
@@ -52,8 +52,8 @@ class HabitRepositoryImpl @Inject constructor(
     override suspend fun getHabitById(habitId: Long): MyResult<Habit, MyError> {
         return try {
             MyResult.Success(habitDao.getHabit(habitId).toEntity())
-        } catch (_: Exception) {
-            throwCancellationExceptionAndGeneralError()
+        } catch (e: Exception) {
+            e.toGeneralErrorOrRethrowCancellation()
         }
     }
 
@@ -66,8 +66,8 @@ class HabitRepositoryImpl @Inject constructor(
     override suspend fun upsertHabit(habit: Habit): MyResult<Long, MyError> {
         return try {
             MyResult.Success(habitDao.upsertHabit(habit.toDbModel()))
-        } catch (_: Exception) {
-            throwCancellationExceptionAndGeneralError()
+        } catch (e: Exception) {
+            e.toGeneralErrorOrRethrowCancellation()
         }
     }
 
