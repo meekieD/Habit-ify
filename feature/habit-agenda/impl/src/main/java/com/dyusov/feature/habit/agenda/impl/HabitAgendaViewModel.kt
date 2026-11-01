@@ -12,7 +12,6 @@ import com.dyusov.core.domain.habit.DeleteHabitUseCase
 import com.dyusov.core.domain.tracking.GetAllHabitsWithCompletionsUseCase
 import com.dyusov.core.domain.tracking.ToggleHabitCompletionOnDateUseCase
 import com.dyusov.core.model.Habit
-import com.dyusov.core.widget.HabitWidget
 import com.dyusov.core.widget.HabitWidgetWorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,10 +34,7 @@ class HabitAgendaViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HabitAgendaState())
-    private val _isRefreshing = MutableStateFlow(false)
-
     val state: StateFlow<HabitAgendaState> = _state.asStateFlow()
-    val refreshState = _isRefreshing.asStateFlow()
 
     init {
         loadHabits()
@@ -79,14 +75,6 @@ class HabitAgendaViewModel @Inject constructor(
     fun processCommand(command: HabitAgendaCommand) {
         viewModelScope.launch {
             when (command) {
-                HabitAgendaCommand.RefreshData -> {
-                    _isRefreshing.update { true }
-                    viewModelScope.launch {
-                        loadHabits() // TODO: check performance
-                        _isRefreshing.update { false }
-                    }
-                }
-
                 is HabitAgendaCommand.ToggleHabitCompletion -> {
                     toggleHabitCompletionOnDateUseCase(
                         habitId = command.habitId,
@@ -105,7 +93,6 @@ class HabitAgendaViewModel @Inject constructor(
 
 // commands
 sealed interface HabitAgendaCommand {
-    data object RefreshData : HabitAgendaCommand
     data class ToggleHabitCompletion(val habitId: Long) : HabitAgendaCommand
     data class DeleteHabit(val habitId: Long) : HabitAgendaCommand
 }
