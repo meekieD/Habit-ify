@@ -23,7 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HabitWidgetConfigureViewModel @Inject constructor(
     private val getAllHabitsUseCase: GetAllHabitsUseCase,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
